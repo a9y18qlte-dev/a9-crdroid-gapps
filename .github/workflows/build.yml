@@ -1,0 +1,123 @@
+name: Build crDroid - a9y18qlte (GApps)
+
+on:
+  workflow_dispatch:
+    inputs:
+      rom_branch:
+        description: "Rama del manifest crDroid"
+        default: "16.0"
+        required: true
+      gapps:
+        description: "Incluir MindTheGapps (baklava = Android 16)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350 # el runner gratuito corta a 6 h; dejamos margen
+
+    env:
+      ROM_BRANCH: ${{ inputs.rom_branch || '16.0' }}
+      DEVICE: a9y18qlte
+      WITH_GAPPS: ${{ inputs.gapps == false && 'false' || 'true' }}
+      BUILD_DIR: ${{ github.workspace }}/buildtree
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Liberar espacio en disco
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: true
+
+      - name: Swap extra (16 GB)
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=16384
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+          df -h /
+
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses-dev lib32z1-dev \
+            libelf-dev liblz4-tool libssl-dev libxml2 libxml2-utils lzop \
+            pngcrush rsync squashfs-tools xsltproc zip zlib1g-dev \
+            openjdk-21-jdk python3 unzip
+          git lfs install --system
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-crdroid-16-${{ env.DEVICE }}
+          max-size: 2G
+
+      - name: Instalar repo
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Inicializar árbol y local manifest
+        run: |
+          mkdir -p "$BUILD_DIR"
+          cd "$BUILD_DIR"
+          repo init -u https://github.com/crdroidandroid/android.git -b "$ROM_BRANCH" --git-lfs
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/local_manifests/a9y18qlte.xml" .repo/local_manifests/
+          echo "Manifest instalado:"
+          cat .repo/local_manifests/a9y18qlte.xml | head -5
+
+      - name: repo sync
+        run: |
+          cd "$BUILD_DIR"
+          repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
+
+      - name: Compilar
+        run: |
+          cd "$BUILD_DIR"
+          # WITH_GAPPS debe estar definido antes de lunch
+          export WITH_GAPPS="${WITH_GAPPS}"
+          echo "WITH_GAPPS=$WITH_GAPPS"
+          source build/envsetup.sh
+          lunch "crdroid_${DEVICE}-user"
+          export USE_CCACHE=1
+          export CCACHE_DIR="$HOME/.ccache"
+          export CCACHE_EXEC="$(command -v ccache)"
+          mka bacon -j"$(nproc)"
+
+      - name: Recoger ZIP
+        if: always()
+        run: |
+          mkdir -p out
+          cp -v "$BUILD_DIR"/out/target/product/"$DEVICE"/*.zip out/ 2>/dev/null || true
+          ls -lh out/ || true
+
+      - name: Subir artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crdroid-${{ env.DEVICE }}-gapps
+          path: out/*.zip
+          if-no-files-found: warn
+          retention-days: 14

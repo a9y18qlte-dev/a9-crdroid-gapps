@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Proyecto: crDroid 16.0 (Android 16) + GApps para Samsung Galaxy A9 2018
+  Device: SM-A920F / a9y18qlte (sdm660, arm64, non-A/B)
+
+  Se copia a <árbol>/.repo/local_manifests/a9y18qlte.xml antes de `repo sync`.
+-->
+<manifest>
+
+  <remote name="github" fetch="https://github.com/" />
+  <remote name="mtg"    fetch="https://github.com/MindTheGapps/" />
+
+  <!-- Device tree (incluye crdroid_a9y18qlte.mk y lineage_a9y18qlte.mk) -->
+  <project name="a9y18qlte-open/android_device_samsung_a9y18qlte"
+           path="device/samsung/a9y18qlte"
+           remote="github" revision="lineage-23.2" />
+
+  <!-- Kernel 4.19 -->
+  <project name="a9y18qlte-open/android_kernel_samsung_a9y18qlte"
+           path="kernel/samsung/a9y18qlte"
+           remote="github" revision="lineage-23.2" />
+
+  <!-- Blobs propietarios de Samsung -->
+  <project name="a9y18qlte-open/android_vendor_samsung_a9y18qlte"
+           path="vendor/samsung/a9y18qlte"
+           remote="github" revision="lineage-23.2" />
+
+  <!-- Dependencia declarada en lineage.dependencies -->
+  <project name="LineageOS/android_hardware_samsung"
+           path="hardware/samsung"
+           remote="github" revision="lineage-22.2" />
+
+  <!-- GApps: MindTheGapps. baklava = Android 16.
+       Aporta vendor/gapps/arm64/arm64-vendor.mk, que es lo que hereda
+       crdroid_a9y18qlte.mk cuando WITH_GAPPS=true -->
+  <project name="vendor_gapps"
+           path="vendor/gapps"
+           remote="mtg" revision="baklava" clone-depth="1" />
+
+</manifest>
