@@ -1,5 +1,12 @@
 # Compilar en Azure Pipelines
 
+> ⛔ **No recomendado para este proyecto.** El plan gratuito de agentes
+> Microsoft-hosted exige vincular una suscripción de Azure (tarjeta) y limita
+> cada job a **60 minutos**; Android necesita 3-5 h. Quitar el límite cuesta
+> **40 $/mes**. Usa `docs/VPS.md` o GitHub Actions.
+>
+> Este documento se mantiene solo por si en el futuro compras capacidad.
+
 GitHub Actions está bloqueado en tu cuenta, así que usamos Azure DevOps.
 
 ## 1. Crear cuenta y proyecto (una vez)

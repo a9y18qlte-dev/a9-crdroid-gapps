@@ -31,7 +31,8 @@ cd "$WORKDIR"
 # 1. Manifest principal de crDroid
 if [ ! -d .repo ]; then
   echo "==> repo init"
-  repo init -u https://github.com/crdroidandroid/android.git -b "$ROM_BRANCH" --git-lfs
+  repo init -u https://github.com/crdroidandroid/android.git -b "$ROM_BRANCH" --git-lfs \
+             --partial-clone --clone-filter=blob:limit=10M
 fi
 
 # 2. Nuestro local manifest (device, kernel, vendor, hardware/samsung, GApps)

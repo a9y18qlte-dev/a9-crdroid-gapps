@@ -52,16 +52,25 @@ Al terminar, el `.zip` queda en *Artifacts*.
 > entrar, pero la primera build sin caché puede quedarse justa. Si falla por
 > tiempo, usa un runner propio o un plan de pago con más núcleos.
 
-## Opción 2 — Azure Pipelines (si GitHub Actions está bloqueado)
+## Opción 2 — VPS por horas (recomendado ahora)
 
-Guía completa en [`docs/AZURE.md`](docs/AZURE.md). Resumen:
+Guía completa en [`docs/VPS.md`](docs/VPS.md). Resumen:
 
-1. Crea proyecto en <https://dev.azure.com> (visibilidad Public).
-2. Sube el repo: `git remote add azure https://dev.azure.com/ORG/a9-crdroid/_git/a9-crdroid && git push azure main`
-3. *Pipelines → New pipeline → Existing YAML* → `/azure-pipelines.yml` → **Run**.
-4. Descarga el zip en **Artifacts → crdroid-a9y18qlte-gapps**.
+```sh
+scp -r ~/Proyectos/a9-crdroid-gapps root@IP:/root/
+ssh root@IP
+bash /root/a9-crdroid-gapps/scripts/setup-buildhost.sh
+bash /root/a9-crdroid-gapps/build.sh /root/android/crdroid-16
+```
 
-## Opción 3 — Local
+Hetzner `CPX41` (8 vCPU / 16 GB / 240 GB): build completa por menos de 1 €.
+
+## Opción 3 — Azure Pipelines (no recomendado)
+
+Solo viable pagando 40 $/mes: el plan gratuito corta los jobs a 60 minutos.
+Detalles en [`docs/AZURE.md`](docs/AZURE.md).
+
+## Opción 4 — Local
 
 Requisitos: 16 GB RAM (o 16 GB de swap), 8+ núcleos, 250 GB libres, `repo`,
 `git-lfs`, JDK 21, `ccache`.
