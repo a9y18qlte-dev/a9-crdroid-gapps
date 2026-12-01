@@ -7,8 +7,9 @@
 -->
 <manifest>
 
-  <remote name="github" fetch="https://github.com/" />
-  <remote name="mtg"    fetch="https://github.com/MindTheGapps/" />
+  <!-- crDroid ya define el remote "github"; redefinirlo da error de repo.
+       Solo añadimos el remote de MindTheGapps. -->
+  <remote name="mtg" fetch="https://github.com/MindTheGapps/" />
 
   <!-- Device tree (incluye crdroid_a9y18qlte.mk y lineage_a9y18qlte.mk) -->
   <project name="a9y18qlte-open/android_device_samsung_a9y18qlte"
