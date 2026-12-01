@@ -32,6 +32,10 @@ activa GApps con `WITH_GAPPS=true`, heredando
 
 ## Opción 1 — CI en GitHub (recomendado)
 
+> ⚠️ Si `gh workflow run` devuelve `Actions has been disabled for this user`,
+> tu cuenta está restringida. Usa **Azure Pipelines** (`docs/AZURE.md`) o
+> resuelve la restricción con soporte de GitHub.
+
 ```sh
 git init -b main
 git add .
@@ -48,7 +52,16 @@ Al terminar, el `.zip` queda en *Artifacts*.
 > entrar, pero la primera build sin caché puede quedarse justa. Si falla por
 > tiempo, usa un runner propio o un plan de pago con más núcleos.
 
-## Opción 2 — Local
+## Opción 2 — Azure Pipelines (si GitHub Actions está bloqueado)
+
+Guía completa en [`docs/AZURE.md`](docs/AZURE.md). Resumen:
+
+1. Crea proyecto en <https://dev.azure.com> (visibilidad Public).
+2. Sube el repo: `git remote add azure https://dev.azure.com/ORG/a9-crdroid/_git/a9-crdroid && git push azure main`
+3. *Pipelines → New pipeline → Existing YAML* → `/azure-pipelines.yml` → **Run**.
+4. Descarga el zip en **Artifacts → crdroid-a9y18qlte-gapps**.
+
+## Opción 3 — Local
 
 Requisitos: 16 GB RAM (o 16 GB de swap), 8+ núcleos, 250 GB libres, `repo`,
 `git-lfs`, JDK 21, `ccache`.

@@ -1,0 +1,140 @@
+# Azure Pipelines — crDroid 16.0 + GApps para Galaxy A9 2018 (a9y18qlte)
+#
+# Agente Microsoft-hosted: 4 vCPU / 16 GB RAM / ubuntu-24.04
+# Cuota gratuita: 1.800 min/mes. Con cache de ccache, una build ronda 3-5 h.
+
+trigger: none
+pr: none
+
+parameters:
+  - name: romBranch
+    displayName: "Rama del manifest crDroid"
+    default: "16.0"
+  - name: withGapps
+    displayName: "Incluir MindTheGapps (baklava)"
+    type: boolean
+    default: true
+
+variables:
+  DEVICE: a9y18qlte
+  BUILD_DIR: $(Build.SourcesDirectory)/buildtree
+  CCACHE_DIR: $(Pipeline.Workspace)/ccache
+  WITH_GAPPS: ${{ parameters.withGapps }}
+
+jobs:
+  - job: build
+    displayName: "crDroid ${{ parameters.romBranch }} — $(DEVICE)"
+    timeoutInMinutes: 350
+    pool:
+      vmImage: ubuntu-24.04
+
+    steps:
+      - checkout: self
+
+      - bash: |
+          set -e
+          echo "== Disco inicial =="
+          df -h /
+          # Limpieza agresiva de la imagen de Azure
+          sudo rm -rf /opt/hostedtoolcache || true
+          sudo rm -rf /usr/local/lib/android || true
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /opt/ghc /opt/az /usr/local/share/boost || true
+          sudo rm -rf /usr/local/share/chromium /usr/local/lib/node_modules || true
+          sudo rm -rf /opt/microsoft /opt/google || true
+          sudo apt-get clean
+          echo "== Disco tras limpieza =="
+          df -h /
+          AVAIL=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+          echo "Libres: ${AVAIL}G"
+          if [ "$AVAIL" -lt 90 ]; then
+            echo "##vso[task.logissue type=error]Menos de 90 GB libres: la build de Android no cabrá."
+            exit 1
+          fi
+        displayName: "Liberar espacio y comprobar disco"
+
+      - bash: |
+          set -e
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=16384
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+        displayName: "Swap 16 GB"
+
+      - bash: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses-dev lib32z1-dev \
+            libelf-dev liblz4-tool libssl-dev libxml2 libxml2-utils lzop \
+            pngcrush rsync squashfs-tools xsltproc zip zlib1g-dev \
+            openjdk-21-jdk python3 unzip
+          git lfs install --system
+        displayName: "Dependencias"
+
+      - task: Cache@2
+        displayName: "Cache ccache"
+        inputs:
+          key: 'ccache | "$(Agent.OS)" | $(DEVICE) | ${{ parameters.romBranch }}'
+          path: $(CCACHE_DIR)
+          restoreKeys: |
+            ccache | "$(Agent.OS)" | $(DEVICE)
+
+      - bash: |
+          set -e
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "##vso[task.prependpath]$HOME/bin"
+        displayName: "Instalar repo"
+
+      - bash: |
+          set -e
+          mkdir -p "$BUILD_DIR"
+          cd "$BUILD_DIR"
+          repo init -u https://github.com/crdroidandroid/android.git \
+                    -b "${{ parameters.romBranch }}" \
+                    --git-lfs --partial-clone --clone-filter=blob:limit=10M
+          mkdir -p .repo/local_manifests
+          cp "$(Build.SourcesDirectory)/local_manifests/a9y18qlte.xml" .repo/local_manifests/
+        displayName: "repo init + local manifest"
+
+      - bash: |
+          set -e
+          cd "$BUILD_DIR"
+          repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
+          df -h /
+        displayName: "repo sync"
+
+      - bash: |
+          set -e
+          cd "$BUILD_DIR"
+          # WITH_GAPPS debe existir antes de lunch
+          export WITH_GAPPS="$(WITH_GAPPS)"
+          echo "WITH_GAPPS=$WITH_GAPPS"
+          source build/envsetup.sh
+          lunch "crdroid_$(DEVICE)-user"
+          export USE_CCACHE=1
+          export CCACHE_DIR="$(CCACHE_DIR)"
+          export CCACHE_EXEC="$(command -v ccache)"
+          ccache -M 8G
+          mka bacon -j"$(nproc)"
+        displayName: "Compilar"
+
+      - bash: |
+          mkdir -p "$(Build.SourcesDirectory)/out"
+          cp -v "$BUILD_DIR"/out/target/product/"$(DEVICE)"/*.zip "$(Build.SourcesDirectory)/out/" || true
+          ls -lh "$(Build.SourcesDirectory)/out" || true
+        condition: always()
+        displayName: "Recoger ZIP"
+
+      - task: PublishPipelineArtifact@1
+        condition: always()
+        displayName: "Publicar artifact"
+        inputs:
+          targetPath: $(Build.SourcesDirectory)/out
+          artifact: crdroid-$(DEVICE)-gapps
+          publishLocation: pipeline
