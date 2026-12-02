@@ -34,6 +34,13 @@ stamp() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
   # Sin él el zip sale antes; el primer arranque del móvil tarda algo más.
   export WITH_DEXPREOPT="${WITH_DEXPREOPT:-false}"
   export LC_ALL=C
+  # soong_build es Go: bajar GOGC reduce el pico de memoria a costa de algo
+  # de CPU. En 6 GB de RAM evita que el analisis se vaya a 40 GB de swap.
+  export GOGC="${GOGC:-50}"
+  # Limite duro y suave del heap de Go (soong_build): si se acerca, hace GC
+  # en vez de seguir creciendo y arrastrar todo el sistema al swap.
+  export GOMEMLIMIT="${GOMEMLIMIT:-3GiB}"
+  export GOMAXPROCS="${GOMAXPROCS:-3}"
   export USE_CCACHE=1
   export CCACHE_EXEC=/usr/bin/ccache
   export CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache}"

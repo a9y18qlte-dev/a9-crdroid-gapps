@@ -32,7 +32,10 @@ fi
 # --- progreso de ninja -----------------------------------------------------
 progress=""
 if [ -f "$LOG" ] && [ "$state" != "parado" ] && [ "$state" != "done" ]; then
-  progress=$(grep -oE '\[ *[0-9]+% *[0-9]+/[0-9]+\]' "$LOG" 2>/dev/null | tail -1 | tr -d '[]' | sed 's/^ *//; s/  */ /g')
+  raw=$(grep -oE '\[ *[0-9]+% *[0-9]+/[0-9]+\]' "$LOG" 2>/dev/null | tail -1 | tr -d '[]' | sed 's/^ *//; s/  */ /g')
+  # el ninja de bootstrap muestra "1/1": no sirve como progreso real
+  n=${raw##*/}
+  if [ -n "$n" ] && [ "$n" -gt 100 ] 2>/dev/null; then progress="$raw"; fi
 fi
 
 # --- temperatura -----------------------------------------------------------
