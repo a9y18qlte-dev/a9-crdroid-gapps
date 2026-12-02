@@ -102,7 +102,8 @@ echo "ESTADO: $icon"
 [ -n "$when" ] && echo "TIEMPO: activo $(fmt "$active") | descanso $(fmt "$rested") | total $(fmt "$total") ($when)"
 [ -n "$progress" ] && echo "PROGRESO: $progress${eta:+  ·  $eta}"
 [ -n "$rest_info" ] && echo "DESCANSO: $rest_info"
-echo "TEMP: $temp | RAM: $mem | SWAP: $swp"
+disk=$(df -BG --output=avail "$WORKDIR" 2>/dev/null | tail -1 | tr -dc '0-9')
+echo "TEMP: $temp | RAM: $mem | SWAP: $swp | DISCO: ${disk:-?} GB libres"
 [ -n "$zip" ] && echo "ZIP: $(ls -lh "$zip" | awk '{print $5, $9}')"
 if [ "$state" = "failed" ]; then
   echo "ÚLTIMO ERROR:"
