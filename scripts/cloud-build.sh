@@ -42,7 +42,7 @@ sudo apt-get install -y -qq \
   bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs \
   gnupg gperf imagemagick lib32readline-dev lib32z1-dev libelf-dev liblz4-tool \
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool \
-  squashfs-tools xsltproc zip zlib1g-dev python3 openjdk-21-jdk-headless
+  squashfs-tools xsltproc zip zlib1g-dev python3 openjdk-21-jdk-headless ripgrep
 
 git lfs install --skip-repo
 git config --global user.name "a9 builder"
@@ -90,7 +90,15 @@ else
   stamp "device.mk ya correcto"
 fi
 
-stamp "== 7. Compilación (mka bacon -j$JOBS) =="
+stamp "== 7. Comprobaciones previas (preflight) =="
+# Detecta módulos inexistentes, HALs eliminados en Android 17 y repos rotos
+# antes de gastar horas compilando.
+if ! bash "$HOME/Proyectos/a9-crdroid-gapps/scripts/preflight.sh" "$WORKDIR"; then
+  stamp "PREFLIGHT FALLÓ: corrige los errores de arriba antes de compilar."
+  exit 1
+fi
+
+stamp "== 8. Compilación (mka bacon -j$JOBS) =="
 export WITH_GAPPS=true
 export USE_CCACHE=1
 export CCACHE_EXEC=/usr/bin/ccache
@@ -104,6 +112,6 @@ source build/envsetup.sh
 lunch "lineage_${DEVICE}" cp2a user
 mka bacon -j"$JOBS"
 
-stamp "== 8. Resultado =="
+stamp "== 9. Resultado =="
 ls -lh out/target/product/"$DEVICE"/*.zip
 stamp "== ZIP listo; descárgalo con scp =="
