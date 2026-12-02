@@ -81,14 +81,29 @@ cp -f "$HOME/Proyectos/a9-crdroid-gapps/local_manifests/lineage-24.0.xml" \
 stamp "== 5. repo sync (-j$JOBS) =="
 repo sync -c -j"$JOBS" --no-clone-bundle --no-tags
 
-stamp "== 6. Corrección del árbol (namespace libpixelusb) =="
+stamp "== 6. Correcciones del árbol (Android 17) =="
 DEV_MK="device/samsung/a9y18qlte/device.mk"
 if ! grep -q "hardware/google/pixel/usb" "$DEV_MK"; then
   sed -i 's|^\(\s*\)hardware/google/pixel/power-libperfmgr \\|\1hardware/google/pixel/usb \\\n\1hardware/google/pixel/power-libperfmgr \\|' "$DEV_MK"
-  stamp "device.mk parcheado"
+  stamp "device.mk: namespace hardware/google/pixel/usb añadido"
 else
-  stamp "device.mk ya correcto"
+  stamp "device.mk: namespace ya correcto"
 fi
+
+# disable_configstore ya no existe como módulo en Android 17 (configstore está
+# muerto en CP2A). Mismo cambio que LineageOS/android_device_sony_nile-common
+# 7271f81. Sin esto el build aborta con "unknown module".
+python3 - "$DEV_MK" <<'PY'
+import re, sys
+path = sys.argv[1]
+src = open(path, encoding="utf-8").read()
+new = re.sub(r"# Configstore\nPRODUCT_PACKAGES \+= \\\n\s*disable_configstore\n\n?", "", src)
+if new != src:
+    open(path, "w", encoding="utf-8").write(new)
+    print("device.mk: disable_configstore eliminado")
+else:
+    print("device.mk: sin disable_configstore")
+PY
 
 stamp "== 7. Comprobaciones previas (preflight) =="
 # Detecta módulos inexistentes, HALs eliminados en Android 17 y repos rotos

@@ -54,6 +54,11 @@ nile-common: Remove disable_configstore from PRODUCT_PACKAGES
 
 Commit local en el device tree: `8bacd9e`.
 
+Como el repo `a9y18qlte-open/android_device_samsung_a9y18qlte` es de solo
+lectura para esta cuenta, `scripts/cloud-build.sh` aplica el mismo cambio con
+un parche idempotente antes de compilar (produce un `device.mk` idéntico al
+commit local).
+
 Sin este arreglo, el build habría abortado con un error de módulo
 desconocido **después** de horas de compilación.
 
