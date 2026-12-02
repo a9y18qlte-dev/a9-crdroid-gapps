@@ -30,6 +30,10 @@ stamp() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
   export PATH="$HOME/bin:$PATH"
   export WITH_GAPPS=true
+  # El dexpreopt (dex2oat de cada app) se lleva una parte grande del build.
+  # Sin él el zip sale antes; el primer arranque del móvil tarda algo más.
+  export WITH_DEXPREOPT="${WITH_DEXPREOPT:-false}"
+  export LC_ALL=C
   export USE_CCACHE=1
   export CCACHE_EXEC=/usr/bin/ccache
   export CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache}"
@@ -39,6 +43,13 @@ stamp() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
 
   ccache -M 50G >/dev/null 2>&1 || true
   stamp "ccache: $(ccache -s 2>/dev/null | awk '/cache size/{print; exit}')"
+
+  SWAP_MB=$(awk '/^SwapTotal:/{print int($2/1024)}' /proc/meminfo)
+  stamp "swap total: ${SWAP_MB} MB | RAM: $(awk '/^MemTotal:/{print int($2/1048576)}' /proc/meminfo) GB"
+  if [ "$SWAP_MB" -lt 16000 ]; then
+    stamp "AVISO: menos de 16 GB de swap. El build puede morir por falta de memoria."
+    stamp "       Activa el swapfile antes:  sudo swapon /swapfile"
+  fi
 
   if [ ! -f build/envsetup.sh ]; then
     stamp "ERROR: no encuentro build/envsetup.sh (árbol incompleto)"
