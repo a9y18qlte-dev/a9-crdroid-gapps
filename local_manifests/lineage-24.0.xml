@@ -26,10 +26,11 @@
            path="vendor/samsung/a9y18qlte"
            remote="github" revision="lineage-24.0" />
 
-  <!-- HALs comunes Samsung (el árbol declara lineage-22.2) -->
+  <!-- HALs comunes Samsung. Se usa lineage-24.0: Android 17 eliminó HIDL y
+       la rama 22.2 rompe la generación con módulos HIDL inexistentes. -->
   <project name="LineageOS/android_hardware_samsung"
            path="hardware/samsung"
-           remote="github" revision="lineage-22.2" />
+           remote="github" revision="lineage-24.0" />
 
   <!-- GApps: MindTheGapps, cinnamonbun = Android 17.
        Aporta vendor/gapps/arm64/arm64-vendor.mk para WITH_GAPPS=true -->
